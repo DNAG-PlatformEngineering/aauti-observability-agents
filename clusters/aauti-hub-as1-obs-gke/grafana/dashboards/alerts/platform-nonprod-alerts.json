@@ -1,0 +1,3486 @@
+{
+  "uid": "platform-nonprod-alerts",
+  "title": "Platform-nonprod alerts",
+  "description": "Alert rules and the live signals behind them for aauti-platform-nonprod-as1-gke.",
+  "tags": [
+    "observability-stack",
+    "alerts",
+    "platform-nonprod"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "refresh": "1m",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "graphTooltip": 1,
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "custom",
+        "description": "Namespace environment (suffix -dev / -qa / -demo / -sandbox, else shared).",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "query": "dev, qa, demo, sandbox, shared",
+        "options": [
+          {
+            "text": "dev",
+            "value": "dev",
+            "selected": false
+          },
+          {
+            "text": "qa",
+            "value": "qa",
+            "selected": false
+          },
+          {
+            "text": "demo",
+            "value": "demo",
+            "selected": false
+          },
+          {
+            "text": "sandbox",
+            "value": "sandbox",
+            "selected": false
+          },
+          {
+            "text": "shared",
+            "value": "shared",
+            "selected": false
+          }
+        ],
+        "hide": 0
+      },
+      {
+        "name": "namespace",
+        "label": "Namespace",
+        "type": "query",
+        "description": "Namespaces of the selected environments.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "mimir"
+        },
+        "query": {
+          "query": "label_values(kube_pod_info{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\"}, namespace)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery",
+          "qryType": 1
+        },
+        "definition": "label_values(kube_pod_info{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\"}, namespace)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "regex": "",
+        "hide": 0
+      },
+      {
+        "name": "severity",
+        "label": "Severity",
+        "type": "custom",
+        "description": "Alert severity (alert panels only).",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "query": "critical, warning",
+        "options": [
+          {
+            "text": "critical",
+            "value": "critical",
+            "selected": false
+          },
+          {
+            "text": "warning",
+            "value": "warning",
+            "selected": false
+          }
+        ],
+        "hide": 0
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Platform-nonprod alert rules",
+      "type": "link",
+      "icon": "bell",
+      "url": "/alerting/list?search=label:cluster%3Daauti-platform-nonprod-as1-gke",
+      "targetBlank": false
+    },
+    {
+      "title": "Alert history",
+      "type": "link",
+      "icon": "history",
+      "url": "/alerting/history?search=label:tenant%3Dplatform-nonprod",
+      "targetBlank": false
+    },
+    {
+      "title": "Alerts overview",
+      "type": "link",
+      "icon": "apps",
+      "url": "/d/alerts-overview/x",
+      "targetBlank": false
+    },
+    {
+      "title": "Platform-nonprod dashboards",
+      "type": "dashboards",
+      "tags": [
+        "platform-nonprod"
+      ],
+      "asDropdown": true,
+      "includeVars": false,
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Alert rules (Grafana-managed, tenant platform-nonprod)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "alertlist",
+      "title": "Alert instances by state",
+      "description": "Every rule instance of platform-nonprod, counted per state.",
+      "options": {
+        "viewMode": "stat",
+        "groupMode": "default",
+        "groupBy": [],
+        "maxItems": 100,
+        "sortOrder": 3,
+        "dashboardAlerts": false,
+        "alertName": "",
+        "alertInstanceLabelFilter": "{tenant=\"platform-nonprod\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", severity=~\"${severity:pipe}\"}",
+        "datasource": "grafana",
+        "stateFilter": {
+          "firing": true,
+          "pending": true,
+          "noData": true,
+          "normal": true,
+          "error": true,
+          "recovering": true
+        },
+        "showInstances": true,
+        "folder": null
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 10,
+        "h": 5
+      },
+      "id": 2
+    },
+    {
+      "type": "alertlist",
+      "title": "Critical alerts (empty = none firing)",
+      "description": "severity=critical: node not ready, metrics / logs stopped arriving. These have no environment / namespace, so they ignore those filters.",
+      "options": {
+        "viewMode": "list",
+        "groupMode": "default",
+        "groupBy": [],
+        "maxItems": 100,
+        "sortOrder": 3,
+        "dashboardAlerts": false,
+        "alertName": "",
+        "alertInstanceLabelFilter": "{tenant=\"platform-nonprod\", severity=\"critical\"}",
+        "datasource": "grafana",
+        "stateFilter": {
+          "firing": true,
+          "pending": true,
+          "noData": true,
+          "normal": false,
+          "error": true,
+          "recovering": true
+        },
+        "showInstances": true,
+        "folder": null
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 1,
+        "w": 14,
+        "h": 5
+      },
+      "id": 3
+    },
+    {
+      "type": "alertlist",
+      "title": "Needs attention by environment (empty = all OK)",
+      "description": "Alert instances that are firing, pending, have no data or failed to evaluate, grouped by environment. \"No alerts matching filters\" means nothing needs attention. Node and agent alerts carry no environment and appear only with Environment = All.",
+      "options": {
+        "viewMode": "list",
+        "groupMode": "custom",
+        "groupBy": [
+          "environment"
+        ],
+        "maxItems": 100,
+        "sortOrder": 3,
+        "dashboardAlerts": false,
+        "alertName": "",
+        "alertInstanceLabelFilter": "{tenant=\"platform-nonprod\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", severity=~\"${severity:pipe}\"}",
+        "datasource": "grafana",
+        "stateFilter": {
+          "firing": true,
+          "pending": true,
+          "noData": true,
+          "normal": false,
+          "error": true,
+          "recovering": true
+        },
+        "showInstances": true,
+        "folder": null
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 11
+      },
+      "id": 4
+    },
+    {
+      "type": "alertlist",
+      "title": "All rule instances by rule (incl. Normal)",
+      "description": "Every alert instance of platform-nonprod with its current state, grouped by rule; Normal = the rule is evaluating and the condition is not met.",
+      "options": {
+        "viewMode": "list",
+        "groupMode": "custom",
+        "groupBy": [
+          "alertname"
+        ],
+        "maxItems": 100,
+        "sortOrder": 3,
+        "dashboardAlerts": false,
+        "alertName": "",
+        "alertInstanceLabelFilter": "{tenant=\"platform-nonprod\", severity=~\"${severity:pipe}\"}",
+        "datasource": "grafana",
+        "stateFilter": {
+          "firing": true,
+          "pending": true,
+          "noData": true,
+          "normal": true,
+          "error": true,
+          "recovering": true
+        },
+        "showInstances": true,
+        "folder": null
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 12,
+        "h": 11
+      },
+      "id": 5
+    },
+    {
+      "id": 6,
+      "type": "row",
+      "title": "Workload health",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Crash looping",
+      "description": "Containers in CrashLoopBackOff now (rule: Pod crash looping, 5m).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "count(max by (namespace, pod, container) (kube_pod_container_status_waiting_reason{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", reason=\"CrashLoopBackOff\"}) > 0)",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 4,
+        "h": 4
+      },
+      "id": 7
+    },
+    {
+      "type": "stat",
+      "title": "Image pull failing",
+      "description": "Containers in ImagePullBackOff / ErrImagePull / InvalidImageName now.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "count(max by (namespace, pod, container) (kube_pod_container_status_waiting_reason{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", reason=~\"ImagePullBackOff|ErrImagePull|InvalidImageName\"}) > 0)",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 18,
+        "w": 4,
+        "h": 4
+      },
+      "id": 8
+    },
+    {
+      "type": "stat",
+      "title": "OOMKilled (1h)",
+      "description": "Containers restarted in the last hour whose last termination was OOMKilled.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "count((sum by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\"}[1h])) > 0) and on (namespace, pod, container) (max by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", reason=\"OOMKilled\"}) == 1))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 18,
+        "w": 4,
+        "h": 4
+      },
+      "id": 9
+    },
+    {
+      "type": "stat",
+      "title": "Pods Pending / Unknown",
+      "description": "Pods stuck in Pending or Unknown now (rule fires after 15m).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "count(max by (namespace, pod) (kube_pod_status_phase{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", phase=~\"Pending|Unknown\"}) > 0)",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 4,
+        "h": 4
+      },
+      "id": 10
+    },
+    {
+      "type": "stat",
+      "title": "Deployments unavailable",
+      "description": "Deployments with at least one unavailable replica.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "count(max by (namespace, deployment) (kube_deployment_status_replicas_unavailable{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\"}) > 0)",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 18,
+        "w": 4,
+        "h": 4
+      },
+      "id": 11
+    },
+    {
+      "type": "stat",
+      "title": "Restarts (1h)",
+      "description": "Container restarts in the last hour, all selected namespaces.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "round(sum(increase(kube_pod_container_status_restarts_total{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\"}[1h])))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          },
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 18,
+        "w": 4,
+        "h": 4
+      },
+      "id": 12
+    },
+    {
+      "type": "table",
+      "title": "Problem containers (waiting)",
+      "description": "Containers waiting for a reason other than ContainerCreating / PodInitializing.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "max by (environment, namespace, pod, container, reason) (kube_pod_container_status_waiting_reason{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", reason!~\"ContainerCreating|PodInitializing\"}) > 0",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            },
+            "renameByName": {
+              "environment": "Environment",
+              "namespace": "Namespace",
+              "pod": "Pod",
+              "container": "Container",
+              "reason": "Reason"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          },
+          "noValue": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Namespace"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Workloads & logs: ${__data.fields.namespace}",
+                    "url": "/d/platform-nonprod-workloads-logs/x?var-cluster=aauti-platform-nonprod-as1-gke&var-namespace=${__data.fields.namespace}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 12,
+        "h": 8
+      },
+      "id": 13
+    },
+    {
+      "type": "table",
+      "title": "Top restarting containers (24h)",
+      "description": "Containers with the most restarts in the last 24 hours.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "topk(20, round(sum by (environment, namespace, pod, container) (increase(kube_pod_container_status_restarts_total{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\"}[24h]))) > 0)",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "environment": "Environment",
+              "namespace": "Namespace",
+              "pod": "Pod",
+              "container": "Container",
+              "Value": "Restarts (24h)"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": [
+          {
+            "displayName": "Restarts (24h)",
+            "desc": true
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          },
+          "noValue": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Namespace"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Workloads & logs: ${__data.fields.namespace}",
+                    "url": "/d/platform-nonprod-workloads-logs/x?var-cluster=aauti-platform-nonprod-as1-gke&var-namespace=${__data.fields.namespace}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 22,
+        "w": 12,
+        "h": 8
+      },
+      "id": 14
+    },
+    {
+      "type": "table",
+      "title": "Deployments not fully available",
+      "description": "Desired vs available replicas, only where they differ.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "sum by (environment, namespace, deployment) (kube_deployment_spec_replicas{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\"})",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "sum by (environment, namespace, deployment) (kube_deployment_status_replicas_available{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\"}) and on (namespace, deployment) (kube_deployment_status_replicas_unavailable{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\"} > 0)",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "Value #B",
+                "config": {
+                  "id": "isNotNull",
+                  "options": {}
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "environment": "Environment",
+              "namespace": "Namespace",
+              "deployment": "Deployment",
+              "Value #A": "Desired",
+              "Value #B": "Available"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          },
+          "noValue": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Namespace"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Workloads & logs: ${__data.fields.namespace}",
+                    "url": "/d/platform-nonprod-workloads-logs/x?var-cluster=aauti-platform-nonprod-as1-gke&var-namespace=${__data.fields.namespace}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 8,
+        "h": 8
+      },
+      "id": 15
+    },
+    {
+      "type": "table",
+      "title": "Scaled to zero (info)",
+      "description": "Deployments with 0 desired replicas. Not alerted on; listed so a service that should be running is not missed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "max by (environment, namespace, deployment) (kube_deployment_spec_replicas{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\"}) == 0",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            },
+            "renameByName": {
+              "environment": "Environment",
+              "namespace": "Namespace",
+              "deployment": "Deployment"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          },
+          "noValue": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Namespace"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Workloads & logs: ${__data.fields.namespace}",
+                    "url": "/d/platform-nonprod-workloads-logs/x?var-cluster=aauti-platform-nonprod-as1-gke&var-namespace=${__data.fields.namespace}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 30,
+        "w": 8,
+        "h": 8
+      },
+      "id": 16
+    },
+    {
+      "type": "table",
+      "title": "Pods not running",
+      "description": "Pods in Pending, Unknown or Failed phase.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "max by (environment, namespace, pod, phase) (kube_pod_status_phase{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", phase=~\"Pending|Unknown|Failed\"}) > 0",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            },
+            "renameByName": {
+              "environment": "Environment",
+              "namespace": "Namespace",
+              "pod": "Pod",
+              "phase": "Phase"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          },
+          "noValue": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Namespace"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Workloads & logs: ${__data.fields.namespace}",
+                    "url": "/d/platform-nonprod-workloads-logs/x?var-cluster=aauti-platform-nonprod-as1-gke&var-namespace=${__data.fields.namespace}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 30,
+        "w": 8,
+        "h": 8
+      },
+      "id": 17
+    },
+    {
+      "type": "timeseries",
+      "title": "Container restarts (per 15m)",
+      "description": "Restarts per container in 15-minute buckets; only containers that restarted.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "round(sum by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\"}[15m]))) > 0",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{namespace}}/{{pod}} ({{container}})"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "lastNotNull"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 0,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 12,
+        "h": 8
+      },
+      "id": 18
+    },
+    {
+      "type": "table",
+      "title": "Jobs failed / cronjobs",
+      "description": "Failed Jobs (kube_job_status_failed > 0) and the age of each CronJob's last success.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "max by (environment, namespace, job_name) (kube_job_status_failed{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\"}) > 0",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "time() - max by (environment, namespace, cronjob) (kube_cronjob_status_last_successful_time{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\"})",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "environment": "Environment",
+              "namespace": "Namespace",
+              "job_name": "Failed job",
+              "cronjob": "CronJob",
+              "Value #A": "Failed pods",
+              "Value #B": "Last success (ago)"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          },
+          "noValue": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last success (ago)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 93600
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Namespace"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Workloads & logs: ${__data.fields.namespace}",
+                    "url": "/d/platform-nonprod-workloads-logs/x?var-cluster=aauti-platform-nonprod-as1-gke&var-namespace=${__data.fields.namespace}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 38,
+        "w": 12,
+        "h": 8
+      },
+      "id": 19
+    },
+    {
+      "id": 20,
+      "type": "row",
+      "title": "Resources",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "type": "bargauge",
+          "title": "Memory vs limit (top 15)",
+          "description": "Working set / memory limit. Rule Container memory near limit fires above 90% for 15m.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "topk(15, max by (namespace, pod, container) (container_memory_working_set_bytes{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", container!=\"\", container!=\"POD\"}) / on (namespace, pod, container) group_left max by (namespace, pod, container) (kube_pod_container_resource_limits{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", resource=\"memory\"}))",
+              "instant": true,
+              "range": false,
+              "legendFormat": "{{namespace}}/{{pod}} ({{container}})"
+            }
+          ],
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "gradient",
+            "showUnfilled": true,
+            "valueMode": "color",
+            "namePlacement": "left",
+            "sizing": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.8
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.9
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 47,
+            "w": 12,
+            "h": 9
+          },
+          "id": 21
+        },
+        {
+          "type": "bargauge",
+          "title": "CPU throttling (top 15)",
+          "description": "Share of CFS periods throttled over 5m. High throttling = CPU limit too low. No rule yet.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "topk(15, sum by (namespace, pod, container) (rate(container_cpu_cfs_throttled_periods_total{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", container!=\"\"}[5m])) / sum by (namespace, pod, container) (rate(container_cpu_cfs_periods_total{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", container!=\"\"}[5m])) > 0)",
+              "instant": true,
+              "range": false,
+              "legendFormat": "{{namespace}}/{{pod}} ({{container}})"
+            }
+          ],
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "gradient",
+            "showUnfilled": true,
+            "valueMode": "color",
+            "namePlacement": "left",
+            "sizing": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.25
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.5
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 47,
+            "w": 12,
+            "h": 9
+          },
+          "id": 22
+        },
+        {
+          "type": "bargauge",
+          "title": "Persistent volume usage",
+          "description": "Used / capacity per PVC. Rule Persistent volume almost full fires above 85% for 10m.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\"}) / on (namespace, persistentvolumeclaim) max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\"})",
+              "instant": true,
+              "range": false,
+              "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}"
+            }
+          ],
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "gradient",
+            "showUnfilled": true,
+            "valueMode": "color",
+            "namePlacement": "left",
+            "sizing": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.75
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.85
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 56,
+            "w": 8,
+            "h": 9
+          },
+          "id": 23
+        },
+        {
+          "type": "bargauge",
+          "title": "Node CPU requested / allocatable",
+          "description": "Sum of container CPU requests per node / allocatable CPU. Near 100% = new pods go Pending.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "sum by (node) (kube_pod_container_resource_requests{cluster=\"aauti-platform-nonprod-as1-gke\", resource=\"cpu\"} and on (namespace, pod) (kube_pod_status_phase{cluster=\"aauti-platform-nonprod-as1-gke\", phase=~\"Running|Pending\"} == 1)) / sum by (node) (kube_node_status_allocatable{cluster=\"aauti-platform-nonprod-as1-gke\", resource=\"cpu\"})",
+              "instant": true,
+              "range": false,
+              "legendFormat": "{{node}}"
+            }
+          ],
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "gradient",
+            "showUnfilled": true,
+            "valueMode": "color",
+            "namePlacement": "left",
+            "sizing": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.85
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.95
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 56,
+            "w": 8,
+            "h": 9
+          },
+          "id": 24
+        },
+        {
+          "type": "bargauge",
+          "title": "Node memory requested / allocatable",
+          "description": "Sum of container memory requests per node / allocatable memory.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "sum by (node) (kube_pod_container_resource_requests{cluster=\"aauti-platform-nonprod-as1-gke\", resource=\"memory\"} and on (namespace, pod) (kube_pod_status_phase{cluster=\"aauti-platform-nonprod-as1-gke\", phase=~\"Running|Pending\"} == 1)) / sum by (node) (kube_node_status_allocatable{cluster=\"aauti-platform-nonprod-as1-gke\", resource=\"memory\"})",
+              "instant": true,
+              "range": false,
+              "legendFormat": "{{node}}"
+            }
+          ],
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "gradient",
+            "showUnfilled": true,
+            "valueMode": "color",
+            "namePlacement": "left",
+            "sizing": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.85
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.95
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 56,
+            "w": 8,
+            "h": 9
+          },
+          "id": 25
+        },
+        {
+          "type": "stat",
+          "title": "Nodes Ready",
+          "description": "Nodes reporting Ready / all nodes. Rule Node not ready is critical (5m).",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "sum(kube_node_status_condition{cluster=\"aauti-platform-nonprod-as1-gke\", condition=\"Ready\", status=\"true\"}) / count(kube_node_info{cluster=\"aauti-platform-nonprod-as1-gke\"})",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value",
+            "justifyMode": "center"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 1
+                  }
+                ]
+              },
+              "noValue": "0",
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 65,
+            "w": 4,
+            "h": 5
+          },
+          "id": 26
+        },
+        {
+          "type": "stat",
+          "title": "Node pressure",
+          "description": "Nodes with MemoryPressure, DiskPressure or PIDPressure now.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "count(kube_node_status_condition{cluster=\"aauti-platform-nonprod-as1-gke\", condition=~\"MemoryPressure|DiskPressure|PIDPressure\", status=\"true\"} == 1)",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value",
+            "justifyMode": "center"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              },
+              "noValue": "0",
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 4,
+            "y": 65,
+            "w": 4,
+            "h": 5
+          },
+          "id": 27
+        },
+        {
+          "type": "table",
+          "title": "Node conditions (not healthy)",
+          "description": "Nodes not Ready or under pressure.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "(max by (node, condition) (kube_node_status_condition{cluster=\"aauti-platform-nonprod-as1-gke\", condition=\"Ready\", status!=\"true\"}) == 1) or (max by (node, condition) (kube_node_status_condition{cluster=\"aauti-platform-nonprod-as1-gke\", condition=~\"MemoryPressure|DiskPressure|PIDPressure\", status=\"true\"}) == 1)",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "Value": true
+                },
+                "renameByName": {
+                  "node": "Node",
+                  "condition": "Condition"
+                }
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "left"
+              },
+              "noValue": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 65,
+            "w": 16,
+            "h": 5
+          },
+          "id": 28
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "type": "row",
+      "title": "Logs & Kubernetes events",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "Error / fatal log lines by namespace",
+          "description": "Lines with detected level error, fatal or critical. Rule Error log spike: > 50 per 5m for 10m (app namespaces).",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum by (namespace) (count_over_time({cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", log_type!=\"k8s-event\"} | detected_level=~\"error|fatal|critical\" [$__auto]))",
+              "queryType": "range",
+              "legendFormat": "{{namespace}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "max",
+                "lastNotNull"
+              ],
+              "sortBy": "Max",
+              "sortDesc": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 15,
+                "lineWidth": 1,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                }
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 71,
+            "w": 12,
+            "h": 8
+          },
+          "id": 30
+        },
+        {
+          "type": "timeseries",
+          "title": "Warning events by reason",
+          "description": "Kubernetes Warning events (Unhealthy, BackOff, FailedScheduling, FailedMount, ...). No rule yet.",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum by (reason) (count_over_time({cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", log_type=\"k8s-event\"} |= \"type=Warning\" | logfmt | type=\"Warning\" [$__auto]))",
+              "queryType": "range",
+              "legendFormat": "{{reason}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "max",
+                "lastNotNull"
+              ],
+              "sortBy": "Max",
+              "sortDesc": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 15,
+                "lineWidth": 1,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                }
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 71,
+            "w": 12,
+            "h": 8
+          },
+          "id": 31
+        },
+        {
+          "type": "table",
+          "title": "Top warning events (time range)",
+          "description": "Warning events per object and reason over the selected time range.",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "topk(25, sum by (namespace, kind, name, reason) (count_over_time({cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", log_type=\"k8s-event\"} |= \"type=Warning\" | logfmt | type=\"Warning\" [$__range])))",
+              "queryType": "instant",
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "namespace": "Namespace",
+                  "kind": "Kind",
+                  "name": "Object",
+                  "reason": "Reason",
+                  "Value": "Events"
+                }
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            },
+            "sortBy": [
+              {
+                "displayName": "Events",
+                "desc": true
+              }
+            ]
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "left"
+              },
+              "noValue": "none"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Namespace"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Workloads & logs: ${__data.fields.namespace}",
+                        "url": "/d/platform-nonprod-workloads-logs/x?var-cluster=aauti-platform-nonprod-as1-gke&var-namespace=${__data.fields.namespace}&${__url_time_range}"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 79,
+            "w": 12,
+            "h": 10
+          },
+          "id": 32
+        },
+        {
+          "type": "logs",
+          "title": "Latest error log lines",
+          "description": "Newest error / fatal lines in the selected namespaces.",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "{cluster=\"aauti-platform-nonprod-as1-gke\", environment=~\"${environment:pipe}\", namespace=~\"${namespace:pipe}\", log_type!=\"k8s-event\"} | detected_level=~\"error|fatal|critical\"",
+              "queryType": "range"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "sortOrder": "Descending",
+            "enableLogDetails": true,
+            "dedupStrategy": "none",
+            "prettifyLogMessage": false
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 79,
+            "w": 12,
+            "h": 10
+          },
+          "id": 33
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "type": "row",
+      "title": "Copilot (aauti-copilot-*-sandbox + copilot-data / cache / vector)",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "type": "table",
+          "title": "Copilot workloads",
+          "description": "Desired vs ready replicas of every copilot Deployment and StatefulSet.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "sum by (namespace, workload) (label_replace(kube_deployment_spec_replicas{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=~\"aauti-copilot-.+|copilot-.+\"}, \"workload\", \"$1\", \"deployment\", \"(.+)\") or label_replace(kube_statefulset_replicas{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=~\"aauti-copilot-.+|copilot-.+\"}, \"workload\", \"$1\", \"statefulset\", \"(.+)\"))",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "sum by (namespace, workload) (label_replace(kube_deployment_status_replicas_available{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=~\"aauti-copilot-.+|copilot-.+\"}, \"workload\", \"$1\", \"deployment\", \"(.+)\") or label_replace(kube_statefulset_status_replicas_ready{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=~\"aauti-copilot-.+|copilot-.+\"}, \"workload\", \"$1\", \"statefulset\", \"(.+)\"))",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "namespace": "Namespace",
+                  "workload": "Workload",
+                  "Value #A": "Desired",
+                  "Value #B": "Ready"
+                }
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "left"
+              },
+              "noValue": "none"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Namespace"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Workloads & logs: ${__data.fields.namespace}",
+                        "url": "/d/platform-nonprod-workloads-logs/x?var-cluster=aauti-platform-nonprod-as1-gke&var-namespace=${__data.fields.namespace}&${__url_time_range}"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 90,
+            "w": 12,
+            "h": 8
+          },
+          "id": 35
+        },
+        {
+          "type": "table",
+          "title": "Copilot containers waiting / restarting",
+          "description": "Copilot containers in a waiting state, and restarts over the last hour.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "max by (namespace, pod, container, reason) (kube_pod_container_status_waiting_reason{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=~\"aauti-copilot-.+|copilot-.+\", reason!~\"ContainerCreating|PodInitializing\"}) > 0",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "round(sum by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=~\"aauti-copilot-.+|copilot-.+\"}[1h]))) > 0",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "Value #A": true
+                },
+                "renameByName": {
+                  "namespace": "Namespace",
+                  "pod": "Pod",
+                  "container": "Container",
+                  "reason": "Waiting reason",
+                  "Value #B": "Restarts (1h)"
+                }
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "left"
+              },
+              "noValue": "none"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Namespace"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Workloads & logs: ${__data.fields.namespace}",
+                        "url": "/d/platform-nonprod-workloads-logs/x?var-cluster=aauti-platform-nonprod-as1-gke&var-namespace=${__data.fields.namespace}&${__url_time_range}"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 90,
+            "w": 12,
+            "h": 8
+          },
+          "id": 36
+        },
+        {
+          "type": "bargauge",
+          "title": "Copilot volumes (Postgres / Redis / Qdrant)",
+          "description": "Used / capacity of every copilot PVC.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=~\"aauti-copilot-.+|copilot-.+\"}) / on (namespace, persistentvolumeclaim) max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=~\"aauti-copilot-.+|copilot-.+\"})",
+              "instant": true,
+              "range": false,
+              "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}"
+            }
+          ],
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "gradient",
+            "showUnfilled": true,
+            "valueMode": "color",
+            "namePlacement": "left",
+            "sizing": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.75
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.85
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 98,
+            "w": 7,
+            "h": 8
+          },
+          "id": 37
+        },
+        {
+          "type": "stat",
+          "title": "Qdrant backup: last success",
+          "description": "Time since cronjob copilot-vector/qdrant-backup (daily 21:00 UTC) last succeeded. Red after 26h = a backup was missed.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "time() - max(kube_cronjob_status_last_successful_time{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=\"copilot-vector\", cronjob=\"qdrant-backup\"})",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value",
+            "justifyMode": "center"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 93600
+                  }
+                ]
+              },
+              "noValue": "0",
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 7,
+            "y": 98,
+            "w": 3,
+            "h": 4
+          },
+          "id": 38
+        },
+        {
+          "type": "stat",
+          "title": "Qdrant backup: failed jobs",
+          "description": "qdrant-backup Jobs with failed pods (still present in the cluster).",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "count(kube_job_status_failed{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=\"copilot-vector\", job_name=~\"qdrant-backup-.+\"} > 0)",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value",
+            "justifyMode": "center"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              },
+              "noValue": "0",
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 10,
+            "y": 98,
+            "w": 3,
+            "h": 4
+          },
+          "id": 39
+        },
+        {
+          "type": "stat",
+          "title": "Copilot pods not ready",
+          "description": "Running / Pending copilot pods whose Ready condition is false (completed backup job pods excluded).",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "count((max by (namespace, pod) (kube_pod_status_ready{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=~\"aauti-copilot-.+|copilot-.+\", condition=\"false\"}) == 1) and on (namespace, pod) (max by (namespace, pod) (kube_pod_status_phase{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=~\"aauti-copilot-.+|copilot-.+\", phase=~\"Running|Pending\"}) == 1))",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value",
+            "justifyMode": "center"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              },
+              "noValue": "0",
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 13,
+            "y": 98,
+            "w": 3,
+            "h": 4
+          },
+          "id": 40
+        },
+        {
+          "type": "stat",
+          "title": "Copilot memory > 90% limit",
+          "description": "Copilot containers above 90% of their memory limit.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "count(max by (namespace, pod, container) (container_memory_working_set_bytes{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=~\"aauti-copilot-.+|copilot-.+\", container!=\"\", container!=\"POD\"}) / on (namespace, pod, container) group_left max by (namespace, pod, container) (kube_pod_container_resource_limits{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=~\"aauti-copilot-.+|copilot-.+\", resource=\"memory\"}) > 0.9)",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value",
+            "justifyMode": "center"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              },
+              "noValue": "0",
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 7,
+            "y": 102,
+            "w": 3,
+            "h": 4
+          },
+          "id": 41
+        },
+        {
+          "type": "stat",
+          "title": "Copilot restarts (1h)",
+          "description": "Restarts of copilot containers in the last hour.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "round(sum(increase(kube_pod_container_status_restarts_total{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=~\"aauti-copilot-.+|copilot-.+\"}[1h])))",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value",
+            "justifyMode": "center"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  },
+                  {
+                    "color": "red",
+                    "value": 10
+                  }
+                ]
+              },
+              "noValue": "0",
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 10,
+            "y": 102,
+            "w": 3,
+            "h": 4
+          },
+          "id": 42
+        },
+        {
+          "type": "stat",
+          "title": "Copilot error lines (1h)",
+          "description": "Error / fatal log lines from copilot namespaces in the last hour.",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum(count_over_time({cluster=\"aauti-platform-nonprod-as1-gke\", namespace=~\"aauti-copilot-.+|copilot-.+\", log_type!=\"k8s-event\"} | detected_level=~\"error|fatal|critical\" [1h]))",
+              "queryType": "instant"
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value",
+            "justifyMode": "center"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  },
+                  {
+                    "color": "red",
+                    "value": 100
+                  }
+                ]
+              },
+              "noValue": "0",
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 13,
+            "y": 102,
+            "w": 3,
+            "h": 4
+          },
+          "id": 43
+        },
+        {
+          "type": "logs",
+          "title": "Copilot error log lines",
+          "description": "Newest error / fatal lines from the copilot namespaces.",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=~\"aauti-copilot-.+|copilot-.+\", log_type!=\"k8s-event\"} | detected_level=~\"error|fatal|critical\"",
+              "queryType": "range"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "sortOrder": "Descending",
+            "enableLogDetails": true,
+            "dedupStrategy": "none",
+            "prettifyLogMessage": false
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 98,
+            "w": 8,
+            "h": 8
+          },
+          "id": 44
+        }
+      ]
+    },
+    {
+      "id": 45,
+      "type": "row",
+      "title": "Ingress (traefik) & certificates (cert-manager)",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 49,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "Traefik 5xx per second by service",
+          "description": "Responses with status 5xx per backend service. No rule yet.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "sum by (service) (rate(traefik_service_requests_total{cluster=\"aauti-platform-nonprod-as1-gke\", code=~\"5..\"}[5m])) > 0",
+              "instant": false,
+              "range": true,
+              "legendFormat": "{{service}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "max",
+                "lastNotNull"
+              ],
+              "sortBy": "Max",
+              "sortDesc": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "lineWidth": 1,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 107,
+            "w": 12,
+            "h": 8
+          },
+          "id": 46
+        },
+        {
+          "type": "timeseries",
+          "title": "Traefik 5xx ratio by service",
+          "description": "5xx / all responses per service (services with traffic only).",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "sum by (service) (rate(traefik_service_requests_total{cluster=\"aauti-platform-nonprod-as1-gke\", code=~\"5..\"}[5m])) / sum by (service) (rate(traefik_service_requests_total{cluster=\"aauti-platform-nonprod-as1-gke\"}[5m])) > 0",
+              "instant": false,
+              "range": true,
+              "legendFormat": "{{service}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "max",
+                "lastNotNull"
+              ],
+              "sortBy": "Max",
+              "sortDesc": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "lineWidth": 1,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 107,
+            "w": 12,
+            "h": 8
+          },
+          "id": 47
+        },
+        {
+          "type": "table",
+          "title": "Certificates: days until expiry",
+          "description": "Every cert-manager Certificate on the cluster. Let's Encrypt renews at 30 days left: orange below 21 days means renewal is failing, red below 7. No rule yet.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "(max by (exported_namespace, name, issuer_name) (certmanager_certificate_expiration_timestamp_seconds{cluster=\"aauti-platform-nonprod-as1-gke\"}) - time()) / 86400",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "exported_namespace": "Namespace",
+                  "name": "Certificate",
+                  "issuer_name": "Issuer",
+                  "Value": "Days left"
+                }
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            },
+            "sortBy": [
+              {
+                "displayName": "Days left",
+                "desc": false
+              }
+            ]
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "left"
+              },
+              "noValue": "none"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Days left"
+                },
+                "properties": [
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "red",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
+                          "value": 7
+                        },
+                        {
+                          "color": "green",
+                          "value": 21
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-background"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 115,
+            "w": 16,
+            "h": 7
+          },
+          "id": 48
+        },
+        {
+          "type": "stat",
+          "title": "Certificates not ready",
+          "description": "cert-manager Certificates whose Ready condition is not True.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "count(max by (exported_namespace, name) (certmanager_certificate_ready_status{cluster=\"aauti-platform-nonprod-as1-gke\", condition!=\"True\"}) == 1)",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value",
+            "justifyMode": "center"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              },
+              "noValue": "0",
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 115,
+            "w": 8,
+            "h": 7
+          },
+          "id": 49
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "type": "row",
+      "title": "Telemetry (is this dashboard getting data?)",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "type": "stat",
+          "title": "Kubelets reporting",
+          "description": "Nodes whose kubelet metrics arrived in the last 2 minutes. Rule Metrics stopped arriving is critical when none arrive for 10m.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "count(up{cluster=\"aauti-platform-nonprod-as1-gke\", job=\"integrations/kubernetes/kubelet\"} == 1) / count(kube_node_info{cluster=\"aauti-platform-nonprod-as1-gke\"})",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value",
+            "justifyMode": "center"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 1
+                  }
+                ]
+              },
+              "noValue": "0",
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 123,
+            "w": 4,
+            "h": 5
+          },
+          "id": 51
+        },
+        {
+          "type": "stat",
+          "title": "Scrape targets down",
+          "description": "Scrape targets with up == 0 (kubelet, cAdvisor, kube-state-metrics, annotated pods).",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "count(up{cluster=\"aauti-platform-nonprod-as1-gke\"} == 0)",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value",
+            "justifyMode": "center"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              },
+              "noValue": "0",
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 4,
+            "y": 123,
+            "w": 4,
+            "h": 5
+          },
+          "id": 52
+        },
+        {
+          "type": "stat",
+          "title": "Agent restarts (24h)",
+          "description": "Restarts of the observability agent (Alloy) on this cluster.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "mimir"
+              },
+              "expr": "round(sum(increase(kube_pod_container_status_restarts_total{cluster=\"aauti-platform-nonprod-as1-gke\", namespace=\"observability-agent-platformnonprod\"}[24h])))",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value",
+            "justifyMode": "center"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  },
+                  {
+                    "color": "red",
+                    "value": 5
+                  }
+                ]
+              },
+              "noValue": "0",
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 123,
+            "w": 4,
+            "h": 5
+          },
+          "id": 53
+        },
+        {
+          "type": "timeseries",
+          "title": "Log lines received per minute",
+          "description": "All log lines from this cluster. Rule Logs stopped arriving is critical at zero for 10m.",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum by (log_type) (count_over_time({cluster=\"aauti-platform-nonprod-as1-gke\"} [1m]))",
+              "queryType": "range",
+              "legendFormat": "{{log_type}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "max",
+                "lastNotNull"
+              ],
+              "sortBy": "Max",
+              "sortDesc": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "lineWidth": 1,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 123,
+            "w": 12,
+            "h": 5
+          },
+          "id": 54
+        }
+      ]
+    }
+  ]
+}
