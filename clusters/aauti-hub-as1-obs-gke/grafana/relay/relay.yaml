@@ -1,0 +1,94 @@
+# Alert relay (Menthra non-prod / Zorvi pattern): Grafana's webhook in,
+# threaded alert e-mail out (the resolved / repeat e-mail is a reply to the firing one) and, once Teams is set
+# up, the same alert as a threaded Teams post. Code: relay.py (Python standard library only, stock python
+# image), mounted from ConfigMap grafana-relay-code. Tests: test_relay.py (threading, SMTP, Teams),
+# test_aauti.py (the aauti settings).
+#
+# Rendered and applied by ../deploy.ps1 (it fills in the double-underscore placeholders); don't kubectl apply this file.
+# Rendered twice, one relay per scope (own Deployment, Service, state disk, sender name, subject, Teams channel):
+#   grafana-relay       NON-PROD alerts (tenant *-nonprod), since 2026-12-23
+#   grafana-relay-prod  PROD alerts (tenant *-prod), since 2026-12-30
+# Both share the code (ConfigMap grafana-relay-code), the token and the Teams bot secret (Secret grafana-relay).
+# - Secret grafana-relay (key token) is created once by deploy.ps1 and never rotated by re-running it;
+#   Grafana reads the same token as $RELAY_TOKEN (values.yaml envValueFrom) for contact point nonprod-relay.
+#   Optional key teams-app-password: the Teams bot's secret, put there by hand (README.md), never in the repo.
+# - SMTP: the same Office 365 mailbox as Grafana's own e-mail (Secret grafana-smtp: user / password).
+# - Open threads live in /state/threads.json on PVC <relay>-state, so a restart forgets nothing.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: __NAME__-state
+  namespace: grafana
+  labels: { app.kubernetes.io/name: __NAME__ }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: standard-rwo
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: __NAME__
+  namespace: grafana
+  labels: { app.kubernetes.io/name: __NAME__ }
+spec:
+  replicas: 1
+  # Never two relays at once (both would write the open threads; the disk is ReadWriteOnce).
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app.kubernetes.io/name: __NAME__ } }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: __NAME__ }
+      annotations:
+        aauti.ai/config-sum: "__CONFIG_SUM__"     # code + settings: a change restarts the relay
+        cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: { cloud.google.com/gke-nodepool: observability }
+      tolerations:
+        - { key: workload, operator: Equal, value: observability, effect: NoSchedule }
+      securityContext: { runAsNonRoot: true, runAsUser: 65534, runAsGroup: 65534, fsGroup: 65534, fsGroupChangePolicy: OnRootMismatch }
+      containers:
+        - name: relay
+          image: docker.io/library/python:3.12-alpine
+          command: ["python", "/app/relay.py"]
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - { name: RELAY_BRAND, value: "aauti" }
+            - { name: RELAY_SUBJECT, value: "__SUBJECT__" }
+            - { name: RELAY_DOMAIN, value: "grafana.aauti.ai" }
+            - { name: GRAFANA_URL, value: "https://grafana.aauti.ai" }
+            - { name: SMTP_HOST, value: "smtp.office365.com:587" }        # same as grafana.ini smtp (STARTTLS)
+            - { name: SMTP_FROM_NAME, value: "__FROM_NAME__" }
+            - { name: ALERT_EMAILS, value: "__ALERT_EMAILS__" }
+            - { name: RUNBOOK_BASE, value: "https://github.com/DNAG-PlatformEngineering/aauti-observability-agents/blob/main/clusters/aauti-hub-as1-obs-gke/grafana/" }
+            - { name: RUNBOOK_TITLES, value: '__RUNBOOK_TITLES__' }       # runbooks/titles.json: hand-written rules
+            - { name: WHERE_LABELS, value: "cluster,environment,namespace" }
+            - { name: DASHBOARD_UID, value: "__DASHBOARD_UID__" }         # Services board of the scope (dashboards-gen)
+            - { name: DASHBOARD_VARS, value: "cluster=cluster,env=environment,namespace=namespace" }
+            - { name: EMAIL_LINKS, value: "1" }
+            - { name: STATE_FILE, value: /state/threads.json }
+            - { name: PYTHONDONTWRITEBYTECODE, value: "1" }
+            - { name: SMTP_USER, valueFrom: { secretKeyRef: { name: grafana-smtp, key: user } } }
+            - { name: SMTP_PASSWORD, valueFrom: { secretKeyRef: { name: grafana-smtp, key: password } } }
+            - { name: RELAY_TOKEN, valueFrom: { secretKeyRef: { name: grafana-relay, key: token } } }
+__TEAMS_ENV__
+          # /readyz: ready once the open threads are loaded from /state (or after STATE_WAIT, 300 s, from memory).
+          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 30, failureThreshold: 3 }
+          resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 128Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: code, mountPath: /app, readOnly: true }, { name: state, mountPath: /state }]
+      volumes:
+        - { name: code, configMap: { name: grafana-relay-code } }
+        - { name: state, persistentVolumeClaim: { claimName: __NAME__-state } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: __NAME__
+  namespace: grafana
+  labels: { app.kubernetes.io/name: __NAME__ }
+spec:
+  selector: { app.kubernetes.io/name: __NAME__ }
+  ports: [{ name: http, port: 80, targetPort: http }]

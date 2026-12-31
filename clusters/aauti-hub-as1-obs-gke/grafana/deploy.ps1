@@ -9,9 +9,23 @@ param(
   [string] $Cluster = "aauti-hub-as1-obs-gke",
   [string] $Zone = "asia-south1-a",
   [string] $Namespace = "grafana",
-  # Recipients of all alert emails (prod and nonprod), ";"-separated.
+  # Recipients of the prod and hub alert emails, ";"-separated.
   # Default ops@aauti.com; -AlertEmails or $env:ALERT_EMAILS overrides it.
   [string] $AlertEmails = $(if ($env:ALERT_EMAILS) { $env:ALERT_EMAILS } else { "ops@aauti.com" }),
+  # Recipients of the NON-PROD alerts (every tenant=*-nonprod alert, sent as threaded e-mail by the alert
+  # relay, relay/relay.yaml; since 2026-12-23), ";"-separated. -NonprodEmails or $env:NONPROD_ALERT_EMAILS.
+  [string] $NonprodEmails = $(if ($env:NONPROD_ALERT_EMAILS) { $env:NONPROD_ALERT_EMAILS } else {
+    "dileep.adabala@aauti.com;manasa.kolla@aauti.com;rajendra.pokala@aauti.com;suryavaraprasad.bokka@aauti.com;sai.vidhyadhari@aauti.com" }),
+  # Recipients of the PROD alerts (every tenant=*-prod alert, threaded e-mail by the prod relay
+  # grafana-relay-prod; since 2026-12-30), ";"-separated. -ProdEmails or $env:PROD_ALERT_EMAILS.
+  [string] $ProdEmails = $(if ($env:PROD_ALERT_EMAILS) { $env:PROD_ALERT_EMAILS } else {
+    "ops@aauti.com;dileep.adabala@aauti.com;manasa.kolla@aauti.com;rajendra.pokala@aauti.com;suryavaraprasad.bokka@aauti.com;sai.vidhyadhari@aauti.com" }),
+  # Teams (relay/README.md): the bot's app id, its Entra tenant, and one channel per relay. App id + tenant
+  # + a channel AND key teams-app-password in Secret grafana-relay = that relay also posts to its channel.
+  [string] $TeamsAppId = "",
+  [string] $TeamsTenantId = "",
+  [string] $TeamsChannelId = "",       # non-prod channel (relay grafana-relay)
+  [string] $TeamsProdChannelId = "",   # prod channel (relay grafana-relay-prod)
   # Mailbox Grafana sends from (SMTP login and From address; host is
   # grafana.ini smtp.host in values.yaml). Default info@aauti.com.
   [string] $SmtpUser = $(if ($env:SMTP_USER) { $env:SMTP_USER } else { "info@aauti.com" }),
@@ -127,6 +141,21 @@ if ($LASTEXITCODE -ne 0) { throw "creating grafana-dashboards-alerts failed" }
 $after = kubectl --context $ctx -n $Namespace get configmap grafana-dashboards-alerts -o jsonpath="{.metadata.resourceVersion}"
 if (-not $before -or $before -ne $after) { $provisioningChanged = $true }
 
+# Generated boards (folders Nonprod Services / Nonprod DevOps, and since 2026-12-30 Prod Services /
+# Prod DevOps): regenerated from dashboards-gen/*.py, then dashboards/<scope>/<folder>/*.json.
+# Must exist before helm upgrade.
+python "$PSScriptRoot/dashboards-gen/generate.py"
+if ($LASTEXITCODE -ne 0) { throw "dashboards-gen/generate.py failed" }
+foreach ($f in @("nonprod/services", "nonprod/devops", "prod/services", "prod/devops")) {
+  $cm = "grafana-dashboards-$($f.Replace('/', '-'))"
+  $before = kubectl --context $ctx -n $Namespace get configmap $cm -o jsonpath="{.metadata.resourceVersion}" 2>$null
+  kubectl --context $ctx -n $Namespace create configmap $cm --from-file="$PSScriptRoot/dashboards/$f" --dry-run=client -o yaml |
+    kubectl --context $ctx apply --server-side --force-conflicts -f -
+  if ($LASTEXITCODE -ne 0) { throw "creating $cm failed" }
+  $after = kubectl --context $ctx -n $Namespace get configmap $cm -o jsonpath="{.metadata.resourceVersion}"
+  if (-not $before -or $before -ne $after) { $provisioningChanged = $true }
+}
+
 # Alert rules: ConfigMap grafana-alerting-rules from alerting/*.yaml.
 $before = kubectl --context $ctx -n $Namespace get configmap grafana-alerting-rules -o jsonpath="{.metadata.resourceVersion}" 2>$null
 kubectl --context $ctx -n $Namespace create configmap grafana-alerting-rules --from-file="$PSScriptRoot/alerting" --dry-run=client -o yaml |
@@ -144,7 +173,17 @@ $stored = { param($secret, $key)
 if (-not $AlertEmails) { $AlertEmails = & $stored grafana-alerting-notify alert-emails }
 $AlertEmails = (($AlertEmails -split '[;,\s]+') | Where-Object { $_ }) -join ';'
 if ($AlertEmails -match '\$') { throw "alert email list must not contain '$'" }
+$NonprodEmails = (($NonprodEmails -split '[;,\s]+') | Where-Object { $_ }) -join ';'
+if ($NonprodEmails -notmatch '^[^$"\s]+@[^$"\s]+$') { throw "-NonprodEmails must be ';'-separated addresses (no '$' or quotes)" }
+$ProdEmails = (($ProdEmails -split '[;,\s]+') | Where-Object { $_ }) -join ';'
+if ($ProdEmails -notmatch '^[^$"\s]+@[^$"\s]+$') { throw "-ProdEmails must be ';'-separated addresses (no '$' or quotes)" }
 if ($AlertEmails) {
+  # Contact point email-nonprod (name kept from before 2026-12-23) now gets only what no route below takes
+  # (the hub's own alerts): every tenant=*-nonprod alert goes to relay grafana-relay (nonprod-relay:
+  # threaded e-mail to -NonprodEmails, + Teams), every tenant=*-prod alert to relay grafana-relay-prod
+  # (prod-relay: -ProdEmails, + Teams; since 2026-12-30). Each relay's own two alerts go by Grafana's
+  # e-mail (nonprod-direct / prod-direct), never through a relay.
+  # `$RELAY_TOKEN is expanded by Grafana's provisioning from its env (values.yaml envValueFrom), not here.
   $notify = @"
 apiVersion: 1
 contactPoints:
@@ -156,6 +195,46 @@ contactPoints:
         settings:
           addresses: "$AlertEmails"
           singleEmail: true
+  - orgId: 1
+    name: nonprod-relay
+    receivers:
+      - uid: nonprod-relay
+        type: webhook
+        settings:
+          url: http://grafana-relay.$Namespace.svc.cluster.local/alert
+          httpMethod: POST
+          authorization_scheme: Bearer
+          authorization_credentials: `$RELAY_TOKEN
+          maxAlerts: 50
+        disableResolveMessage: false
+  - orgId: 1
+    name: nonprod-direct
+    receivers:
+      - uid: nonprod-direct
+        type: email
+        settings:
+          addresses: "$NonprodEmails"
+          singleEmail: true
+  - orgId: 1
+    name: prod-relay
+    receivers:
+      - uid: prod-relay
+        type: webhook
+        settings:
+          url: http://grafana-relay-prod.$Namespace.svc.cluster.local/alert
+          httpMethod: POST
+          authorization_scheme: Bearer
+          authorization_credentials: `$RELAY_TOKEN
+          maxAlerts: 50
+        disableResolveMessage: false
+  - orgId: 1
+    name: prod-direct
+    receivers:
+      - uid: prod-direct
+        type: email
+        settings:
+          addresses: "$ProdEmails"
+          singleEmail: true
 policies:
   - orgId: 1
     receiver: email-nonprod
@@ -163,6 +242,31 @@ policies:
     group_wait: 30s
     group_interval: 5m
     repeat_interval: 4h
+    routes:
+      - receiver: prod-direct
+        object_matchers: [[alertname, "=~", "Prod alert relay down|Prod alert relay failing"]]
+        group_by: [alertname]
+        repeat_interval: 12h
+        continue: false
+      - receiver: nonprod-direct
+        object_matchers: [[alertname, "=~", "Alert relay down|Alert relay failing"]]
+        group_by: [alertname]
+        repeat_interval: 12h
+        continue: false
+      - receiver: nonprod-relay
+        object_matchers: [[tenant, "=~", ".+-nonprod"]]
+        group_by: [grafana_folder, alertname, cluster, environment, namespace]
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 12h
+        continue: false
+      - receiver: prod-relay
+        object_matchers: [[tenant, "=~", ".+-prod"]]
+        group_by: [grafana_folder, alertname, cluster, environment, namespace]
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 4h
+        continue: false
 "@
 } else {
   Write-Warning "No alert recipients (-AlertEmails or ALERT_EMAILS): alert rules are loaded but notifications go nowhere."
@@ -208,6 +312,60 @@ try {
   }
 } finally {
   Remove-Item -Recurse -Force $tmp
+}
+
+# Alert relays: grafana-relay for the non-prod alerts (2026-12-23), grafana-relay-prod for the prod alerts
+# (2026-12-30); template relay/relay.yaml, code relay/relay.py.
+# Token: created once (Secret grafana-relay, key token), kept on re-runs like grafana-admin; Grafana gets
+# it as $RELAY_TOKEN (values.yaml envValueFrom), so it must exist before the helm upgrade below.
+if (-not (& $stored grafana-relay token)) {
+  $relayToken = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 40 | ForEach-Object { [char]$_ })
+  kubectl --context $ctx -n $Namespace create secret generic grafana-relay --from-literal=token=$relayToken
+  if ($LASTEXITCODE -ne 0) { throw "creating grafana-relay failed" }
+  $provisioningChanged = $true
+}
+kubectl --context $ctx -n $Namespace create configmap grafana-relay-code --from-file="relay.py=$PSScriptRoot/relay/relay.py" `
+  --dry-run=client -o yaml | kubectl --context $ctx apply --server-side --force-conflicts -f -
+if ($LASTEXITCODE -ne 0) { throw "creating grafana-relay-code failed" }
+$titles = (Get-Content "$PSScriptRoot/runbooks/titles.json" -Raw | ConvertFrom-Json | ConvertTo-Json -Compress)
+if ($titles -match "['$]") { throw "runbooks/titles.json must not contain a quote or a dollar sign" }
+$teamsPassword = & $stored grafana-relay teams-app-password
+$code = [IO.File]::ReadAllText("$PSScriptRoot/relay/relay.py")
+# One relay per scope, from the same template (relay/relay.yaml): its own Deployment, Service, state disk,
+# recipients, sender name, subject, Services board and Teams channel.
+$relays = @(
+  @{ name = "grafana-relay"; emails = $NonprodEmails; from = "aauti Non-prod Alerts"; subject = "aauti alert"
+     board = "nonprod-services"; channel = $TeamsChannelId; channelParam = "-TeamsChannelId" },
+  @{ name = "grafana-relay-prod"; emails = $ProdEmails; from = "aauti PROD Alerts"; subject = "aauti PROD alert"
+     board = "prod-services"; channel = $TeamsProdChannelId; channelParam = "-TeamsProdChannelId" }
+)
+foreach ($r in $relays) {
+  $teamsOn = $TeamsAppId -and $TeamsTenantId -and $r.channel -and $teamsPassword
+  if (($TeamsAppId -or $r.channel) -and -not $teamsOn) {
+    Write-Warning "$($r.name): Teams not switched on: needs -TeamsAppId, -TeamsTenantId, $($r.channelParam) and key teams-app-password in Secret grafana-relay (relay/README.md)."
+  }
+  $teamsEnv = if ($teamsOn) {
+    @"
+            - { name: TEAMS_APP_ID, value: "$TeamsAppId" }
+            - { name: TEAMS_TENANT_ID, value: "$TeamsTenantId" }
+            - { name: TEAMS_CHANNEL_ID, value: "$($r.channel)" }
+            - { name: TEAMS_APP_PASSWORD, valueFrom: { secretKeyRef: { name: grafana-relay, key: teams-app-password } } }
+"@ + "`n"   # the here-string drops its last line break; the placeholder's line is replaced whole
+  } else { "" }
+  $sumIn = [Text.Encoding]::UTF8.GetBytes("$code|$($r.emails)|$($r.from)|$($r.subject)|$($r.board)|$titles|$teamsEnv|$teamsPassword")
+  $sum = -join ([Security.Cryptography.SHA256]::Create().ComputeHash($sumIn)[0..7] | ForEach-Object { $_.ToString("x2") })
+  $relayYaml = [IO.File]::ReadAllText("$PSScriptRoot/relay/relay.yaml").
+    Replace("__NAME__", $r.name).Replace("__FROM_NAME__", $r.from).Replace("__SUBJECT__", $r.subject).
+    Replace("__DASHBOARD_UID__", $r.board).
+    Replace("__CONFIG_SUM__", $sum).Replace("__ALERT_EMAILS__", $r.emails).
+    Replace("__RUNBOOK_TITLES__", $titles).Replace("__TEAMS_ENV__`n", $teamsEnv).Replace("__TEAMS_ENV__`r`n", $teamsEnv)
+  if ($relayYaml -match '__[A-Z_]+__') { throw "relay/relay.yaml: placeholder $($Matches[0]) not replaced" }
+  $relayYaml | kubectl --context $ctx apply -f -
+  if ($LASTEXITCODE -ne 0) { throw "applying the alert relay $($r.name) failed" }
+}
+foreach ($r in $relays) {
+  kubectl --context $ctx -n $Namespace rollout status "deploy/$($r.name)" --timeout 5m
+  if ($LASTEXITCODE -ne 0) { throw "$($r.name) rollout did not finish within 5m" }
 }
 
 # Chart is vendored next to this script (github.com is not reachable over the office VPN).

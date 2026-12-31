@@ -1,0 +1,16 @@
+{
+  "Pod crash looping": "pod-crash-looping",
+  "Image pull failing": "image-pull-failing",
+  "Container OOMKilled": "container-oomkilled",
+  "Container restarting frequently": "container-restarting",
+  "Deployment replicas unavailable": "deployment-unavailable",
+  "Pod stuck Pending or Unknown": "pod-stuck-pending",
+  "HPA at max replicas": "hpa-at-max",
+  "Container memory near limit": "container-memory-near-limit",
+  "Persistent volume almost full": "pvc-almost-full",
+  "Node not ready": "node-not-ready",
+  "Node under resource pressure": "node-pressure",
+  "Error log spike": "error-log-spike",
+  "Metrics stopped arriving": "metrics-stopped",
+  "Logs stopped arriving": "logs-stopped"
+}

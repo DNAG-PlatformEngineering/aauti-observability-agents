@@ -1,0 +1,79 @@
+# Thresholds and settings for the generated aauti alert rules, read by generate.py
+# (Menthra non-prod / Zorvi-Monitoring pattern: non-prod ported 2026-12-23, prod added 2026-12-30).
+#
+# To tune an alert: change the number here, run `python alerting-gen/generate.py` (from grafana/),
+# then ../deploy.ps1. The expressions in generate.py name no namespace or threshold of their own.
+#
+# These rules only ADD what the hand-written files (../alerting/{media,jitsi,platform}-{nonprod,prod}.yaml,
+# left untouched by decision 2026-12-23 / 2026-12-30) don't cover. Already covered there, so NOT generated:
+# crash looping, image pull, OOMKilled, frequent restarts, Deployment unavailable, Pending / Unknown,
+# HPA at max, memory near limit, PVC > 85% used, node not ready / pressure, error-log spike,
+# metrics / logs stopped.
+#
+# One entry per rule (key = the rule's slug: its uid suffix and runbooks/<slug>.md):
+#   for              pending period
+#   value            threshold (see each rule)
+#   only             tenants the rule is generated for (default: every cluster below)
+#   skip_namespaces / skip_pods   regex list this one rule does not look at
+#   prod:            overrides for the prod scope only (e.g. prod: { for: 5m })
+
+# One output file per scope; each cluster gets one generated group (folder Alerts, next to the
+# hand-written groups). deploy.ps1 routes tenant=*-nonprod to relay grafana-relay and tenant=*-prod
+# to grafana-relay-prod; each relay's own alerts go by Grafana's e-mail, never through a relay.
+scopes:
+  nonprod:
+    out: nonprod-generated.yaml
+    name: non-prod
+    relay: { deployment: grafana-relay, group: Alert relay, title_prefix: "", uid: aauti-hub }
+    clusters:
+      media-nonprod:    { cluster: aauti-media-nonprod-as1-gke,    group: Media-nonprod (generated),    uid: media-np-g }
+      jitsi-nonprod:    { cluster: aauti-jitsi-nonprod-gke,        group: Jitsi-nonprod (generated),    uid: jitsi-np-g }
+      platform-nonprod: { cluster: aauti-platform-nonprod-as1-gke, group: Platform-nonprod (generated), uid: platform-np-g }
+  prod:
+    out: prod-generated.yaml
+    name: prod
+    relay: { deployment: grafana-relay-prod, group: Prod alert relay, title_prefix: "Prod ", uid: aauti-hub-prod }
+    clusters:
+      media-prod:    { cluster: aauti-media-prod-as1-gke,    group: Media-prod (generated),    uid: media-p-g }
+      jitsi-prod:    { cluster: aauti-jitsi-prod-gke,        group: Jitsi-prod (generated),    uid: jitsi-p-g }
+      platform-prod: { cluster: aauti-platform-prod-as1-gke, group: Platform-prod (generated), uid: platform-p-g }
+
+# Namespaces no rule looks at (regex list).
+ignore_namespaces:
+  - default        # node-debugger pods from `kubectl debug node` (2026-12-23: 2 on platform-nonprod)
+
+# ---- HTTP (Traefik; only platform-nonprod runs it, for copilot sandbox, vault, livekit) ----------
+# aauti apps export no HTTP metrics of their own (2026-12-23): Menthra's per-service HTTP rules map to
+# Traefik's per-service metrics here. Services behind the GKE Gateway are not covered.
+service-error-rate:      # warning, per Traefik service: share of 5xx responses
+  value: 0.05
+  for: 10m
+  min_rps: 0.01          # ignored below this many requests/s (non-prod traffic is low)
+  only: [platform-nonprod]
+service-latency:         # warning, per Traefik service: p95 response time, seconds
+  value: 2
+  for: 10m
+  min_rps: 0.01
+  only: [platform-nonprod]
+
+# ---- Kubernetes (kube-state-metrics, kubelet; modelled on kube-prometheus) ----------------------
+pod-not-ready:           # KubePodNotReady: Running but failing readiness (Job pods ignored)
+  for: 15m
+  skip_pods: [jitsi-meet-jibri-.*, .*-jibri-.*]   # idle Jibri pods report not ready by design
+deploy-rollout-stuck:    # KubeDeploymentRolloutStuck / GenerationMismatch
+  for: 15m
+sts-replicas-mismatch:   # KubeStatefulSetReplicasMismatch, no rollout progress
+  for: 15m
+pvc-filling-up:          # free share below value AND predicted full within days (the hand-written
+  value: 0.3             # "Persistent volume almost full" fires at 85% used; this one is earlier)
+  days: 4
+  for: 1h
+ksm-down:                # kube-state-metrics not scraped while the agent still sends: every
+  for: 10m               # Kubernetes rule is blind ("Metrics stopped arriving" covers the whole agent)
+
+# ---- the alert relay (hub, namespace grafana) --------------------------------------------------
+alert-relay:             # sent by Grafana's own e-mail (nonprod-direct / prod-direct), never through a relay
+  cluster: aauti-hub-as1-obs-gke
+  namespace: grafana       # the deployment of each scope: scopes.<scope>.relay.deployment
+  down_for: 5m
+  failures: 2            # "send failed" / "rejected" lines in its log per 15 minutes (fires above)

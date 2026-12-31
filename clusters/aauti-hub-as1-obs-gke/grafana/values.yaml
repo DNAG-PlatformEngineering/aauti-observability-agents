@@ -74,6 +74,10 @@ envValueFrom:
     secretKeyRef: { name: grafana-smtp, key: user, optional: true }
   GF_SMTP_PASSWORD:
     secretKeyRef: { name: grafana-smtp, key: password, optional: true }
+  # Bearer token of contact point nonprod-relay (the non-prod alert relay, relay/relay.yaml; 2026-12-23),
+  # used as $RELAY_TOKEN in the provisioned notify.yaml. Secret created once by deploy.ps1.
+  RELAY_TOKEN:
+    secretKeyRef: { name: grafana-relay, key: token, optional: true }
 
 # Federated Loki + Mimir (all tenants), through the observability gateway (HTTPS,
 # private CA, basic auth as read-only user grafana-reader). Password and CA come
@@ -289,6 +293,45 @@ dashboardProviders:
         allowUiUpdates: false
         options:
           path: /var/lib/grafana/dashboards/alerts
+      # Generated non-prod boards (dashboards-gen/*.py -> dashboards/nonprod/<folder>/*.json),
+      # Menthra non-prod pattern: Services / Alerts overview / Errors, and the DevOps set.
+      - name: nonprod-services
+        orgId: 1
+        folder: Nonprod Services
+        type: file
+        disableDeletion: true
+        editable: false
+        allowUiUpdates: false
+        options:
+          path: /var/lib/grafana/dashboards/nonprod-services
+      - name: nonprod-devops
+        orgId: 1
+        folder: Nonprod DevOps
+        type: file
+        disableDeletion: true
+        editable: false
+        allowUiUpdates: false
+        options:
+          path: /var/lib/grafana/dashboards/nonprod-devops
+      # The same boards on prod data (since 2026-12-30): dashboards/prod/<folder>/*.json.
+      - name: prod-services
+        orgId: 1
+        folder: Prod Services
+        type: file
+        disableDeletion: true
+        editable: false
+        allowUiUpdates: false
+        options:
+          path: /var/lib/grafana/dashboards/prod-services
+      - name: prod-devops
+        orgId: 1
+        folder: Prod DevOps
+        type: file
+        disableDeletion: true
+        editable: false
+        allowUiUpdates: false
+        options:
+          path: /var/lib/grafana/dashboards/prod-devops
 dashboardsConfigMaps:
   jitsi-nonprod: grafana-dashboards-jitsi-nonprod
   jitsi-prod: grafana-dashboards-jitsi-prod
@@ -298,6 +341,10 @@ dashboardsConfigMaps:
   platform-prod: grafana-dashboards-platform-prod
   explore: grafana-dashboards-explore
   alerts: grafana-dashboards-alerts
+  nonprod-services: grafana-dashboards-nonprod-services
+  nonprod-devops: grafana-dashboards-nonprod-devops
+  prod-services: grafana-dashboards-prod-services
+  prod-devops: grafana-dashboards-prod-devops
 
 # Alerting as code: rule files from alerting/*.yaml (ConfigMap
 # grafana-alerting-rules) plus the email contact point + notification policy
